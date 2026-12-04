@@ -1,0 +1,68 @@
+# Production dependencies (what Render installs) - EXACT versions of the environment that was
+# tested and memory-profiled. Kept deliberately light for a 512 MB free instance: no PyTorch,
+# no sentence-transformers, no vector database, no PyMuPDF (retrieval = BM25 + TF-IDF over MongoDB).
+#
+# Direct dependencies: fastapi, uvicorn, pydantic, pydantic-settings, python-multipart, email-validator,
+# pymongo (+dnspython for Atlas mongodb+srv), PyJWT, bcrypt, groq, langgraph, langchain-core,
+# langchain-text-splitters, pypdf, numpy.
+#
+# opentelemetry-api is pinned below 1.46: fastapi 0.165.1's built-in telemetry calls get_logger()
+# with the pre-1.46 signature, and every request fails with HTTP 500 on 1.46.
+#
+# To upgrade: install the direct deps in a clean venv, run the tests, then `pip freeze > requirements.txt`.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+bcrypt==5.1.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+distro==1.9.0
+dnspython==2.9.2
+email-validator==2.4.0
+fastapi==0.165.1
+groq==1.7.0
+h11==0.16.0
+httpcore==1.0.9
+httpcore2==2.18.0
+httpx==0.29.0
+httpx2==2.18.0
+idna==3.21
+jsonpatch==1.48
+jsonpointer==3.12
+langchain-core==1.9.0
+langchain-protocol==0.0.22
+langchain-text-splitters==1.2.0
+langgraph==1.2.25
+langgraph-checkpoint==4.3.2
+langgraph-prebuilt==1.1.3
+langgraph-sdk==0.4.14
+langsmith==0.16.8
+numpy==2.5.5
+opentelemetry-api==1.45.3
+orjson==3.13.0
+ormsgpack==1.13.1
+packaging==26.4
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pydantic_core==2.50.5
+PyJWT==2.15.1
+pymongo==4.20.2
+pypdf==7.2.0
+python-dotenv==1.2.4
+python-multipart==0.0.34
+PyYAML==6.0.4
+requests==2.34.2
+requests-toolbelt==1.0.0
+sniffio==1.3.1
+starlette==1.10.0
+tenacity==9.2.1
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+urllib3==2.8.0
+uuid_utils==0.20.0
+uvicorn==0.55.0
+websockets==17.4
+xxhash==4.1.0
+zstandard==0.25.0

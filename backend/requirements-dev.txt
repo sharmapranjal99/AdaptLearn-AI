@@ -1,0 +1,6 @@
+# Test / development extras (not needed in production)
+-r requirements.txt
+pytest>=8.0
+httpx>=0.27
+mongomock>=4.2
+pymupdf>=1.24  # tests only: generates sample PDFs (pulls heavy deps, never installed in production)
