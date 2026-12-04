@@ -1,0 +1,47 @@
+# Render Blueprint - backend API on the FREE plan (512 MB RAM).
+# Measured peak memory of this backend: ~125 MB normal use, ~237 MB worst case (10 MB / 5,800-page PDF).
+# Secrets marked `sync: false` are entered in the Render dashboard on first deploy - never committed.
+services:
+  - type: web
+    name: adaptlearn-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.9"
+      - key: ENVIRONMENT
+        value: production
+      # --- secrets: set these in the Render dashboard ---
+      - key: MONGODB_URI            # MongoDB Atlas connection string (mongodb+srv://...)
+        sync: false
+      - key: GROQ_API_KEY           # https://console.groq.com/keys
+        sync: false
+      - key: CORS_ORIGINS           # your Vercel URL, e.g. https://adaptlearn.vercel.app
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true          # Render generates a random secret
+      # --- non-secret settings ---
+      - key: MONGODB_DB
+        value: adaptive_learning
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_FALLBACK_MODELS
+        value: openai/gpt-oss-20b,qwen/qwen3.8-27b
+      - key: GROQ_REASONING_EFFORT
+        value: low
+      - key: GROQ_TIMEOUT_SECONDS
+        value: "120"
+      - key: GROQ_MAX_RETRIES
+        value: "6"
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: RATE_LIMIT_AUTH
+        value: 20/60
+      - key: RATE_LIMIT_AI
+        value: 30/60
+      - key: LOG_LEVEL
+        value: INFO
