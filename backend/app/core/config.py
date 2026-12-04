@@ -4,9 +4,11 @@ Required variables fail fast with a readable message instead of a stack trace.
 """
 from __future__ import annotations
 
+import re
 import sys
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import Field, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -87,7 +89,26 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        """Comma/space/semicolon-separated origins, each normalised to `scheme://host[:port]`.
+
+        Browsers send the Origin header as exactly scheme://host[:port] (lowercase, no path, no trailing
+        slash) and CORS matching is exact, so common copy-paste variants such as
+        `https://app.vercel.app/`, `https://app.vercel.app/login`, quoted values or different
+        capitalisation would otherwise silently block every request from the frontend."""
+        out: list[str] = []
+        for raw in re.split(r"[,\s;]+", self.cors_origins or ""):
+            raw = raw.strip().strip("'\"").strip()
+            if not raw:
+                continue
+            if raw == "*":
+                out.append("*")
+                continue
+            parts = urlsplit(raw if "://" in raw else f"https://{raw}")
+            if parts.scheme and parts.netloc:
+                origin = f"{parts.scheme.lower()}://{parts.netloc.lower()}"
+                if origin not in out:
+                    out.append(origin)
+        return out
 
     @property
     def groq_configured(self) -> bool:
