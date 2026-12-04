@@ -284,10 +284,23 @@ retention delay, chunking, Groq fallback models and rate limits are all configur
 implementing `BanditPolicy` in `app/reinforcement_learning/policies.py`.
 
 ## 13. Known limitations
-- **Live Groq calls were not exercised during development** because no API key was available. The agent flows were verified end-to-end with the scripted test double. Prompt quality with real models should be checked once a key is added.
+- **AI output quality depends on the model.** All agent workflows were verified end-to-end both with a scripted test double (automated tests) and with real Groq models; smaller fallback models can be stricter or less consistent graders than the primary model.
 - **Scale:** the rate limiter and BM25 cache are per process, which is fine for a single server. Use Redis for multi-instance deployments.
 - **Documents:** scanned, image-only PDFs need OCR before upload.
 - **Coding answers** are graded by rubric (LLM). Submitted code is not executed, by design, for safety.
 - **Shared policy:** the RL policy is global; the student's state is in the context vector. With few real outcomes it explores heavily, and the UI says so.
 - **Retrieval is lexical** (BM25 + TF-IDF): it matches words (with light stemming), not meaning, so heavily paraphrased questions can miss relevant passages.
 - **Groq free tier** has per-model daily token quotas (about 200k tokens/day for gpt-oss-120b). The app falls back to other free models (`GROQ_FALLBACK_MODELS`) when one runs out.
+
+## 14. Authors & acknowledgements
+
+**Author:** Pranjal Sharma ([@sharmapranjal99](https://github.com/sharmapranjal99)) - project owner. Defined the
+requirements and system design goals, directed and reviewed the implementation, configured and tested the deployment
+(MongoDB Atlas, Groq), and made the product decisions throughout (multi-method learning-first assessment, free-tier
+architecture, removal of the Practical Lab).
+
+**AI-assisted development:** much of the code, tests and documentation was written with
+[Claude Code](https://claude.com/claude-code) (Anthropic), working from the author's specifications and feedback.
+Commits produced this way carry a `Co-Authored-By: Claude` trailer so the git history records that assistance accurately.
+
+**Built with:** FastAPI, LangGraph, React, Vite, Tailwind CSS, Recharts, MongoDB, Groq, pypdf and NumPy.
