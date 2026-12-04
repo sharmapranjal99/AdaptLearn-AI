@@ -33,6 +33,7 @@ async def lifespan(_: FastAPI):
     except Exception as exc:  # noqa: BLE001
         log.error("Cannot connect to MongoDB at MONGODB_URI (%s). Is MongoDB running? Error: %s", s.mongodb_db, exc)
         raise SystemExit(1) from None
+    log.info("CORS allowed origins: %s", s.cors_origin_list)
     if s.environment.lower() == "production" and all("localhost" in o or "127.0.0.1" in o for o in s.cors_origin_list):
         log.warning("ENVIRONMENT=production but CORS_ORIGINS only allows localhost - set it to your Vercel URL")
     if not s.groq_configured:

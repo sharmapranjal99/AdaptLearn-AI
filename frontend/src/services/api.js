@@ -40,7 +40,13 @@ export function errorMessage(err) {
   }
   if (data?.detail) return typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)
   if (err?.code === 'ECONNABORTED') return 'The request timed out. The AI may be busy - please try again.'
-  if (!err?.response) return 'Cannot reach the server. Is the backend running on port 8000?'
+  if (!err?.response) {
+    // The browser reports CORS rejections and unreachable hosts identically (no response).
+    return API_ORIGIN
+      ? `Cannot reach the server at ${API_ORIGIN}. If it was idle it may be waking up (wait ~1 minute and retry); ` +
+        'otherwise the backend is not allowing this website (check CORS_ORIGINS on the server).'
+      : 'Cannot reach the server. Is the backend running on port 8000?'
+  }
   // A 5xx without the backend's JSON error body did not come from the API itself: a dev proxy or
   // gateway could not reach it (backend stopped, crashed on startup, or wrong port).
   const status = err.response.status

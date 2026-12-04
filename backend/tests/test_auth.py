@@ -1,6 +1,7 @@
 """Authentication and API authorisation tests."""
 from __future__ import annotations
 
+import pytest
 from bson import ObjectId
 
 from tests.conftest import register
@@ -143,3 +144,28 @@ def test_new_accounts_get_empty_states_not_errors(client):
     ins = client.get("/api/teacher/insights", headers=t)
     assert ins.status_code == 200 and ins.json()["methods"] == [] and ins.json()["students"] == []
     assert client.get("/api/subjects", headers=s).json() == []  # no demo courses exist
+
+
+@pytest.mark.parametrize("raw", [
+    "http://localhost:5173,https://adapt-learn-ai.vercel.app/",          # trailing slash
+    "http://localhost:5173,https://adapt-learn-ai.vercel.app/login",     # pasted page URL
+    'http://localhost:5173, "https://adapt-learn-ai.vercel.app"',        # quoted
+    "http://localhost:5173 HTTPS://Adapt-Learn-AI.vercel.app",           # space-separated, capitalised
+])
+def test_cors_origins_tolerate_copy_paste_variants(raw, db, monkeypatch):
+    """Regression: a deployed frontend was blocked ("Cannot reach the server") because CORS matching is exact."""
+    from fastapi.testclient import TestClient
+
+    from app.core.config import get_settings
+    from app.database.mongo import get_db
+    from app.main import create_app
+
+    monkeypatch.setattr(get_settings(), "cors_origins", raw)
+    app = create_app(use_lifespan=False)
+    app.dependency_overrides[get_db] = lambda: db
+    c = TestClient(app)
+    pre = c.options("/api/auth/login", headers={"Origin": "https://adapt-learn-ai.vercel.app",
+                                                "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
+    assert pre.status_code == 200 and pre.headers["access-control-allow-origin"] == "https://adapt-learn-ai.vercel.app"
+    bad = c.options("/api/auth/login", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
+    assert bad.status_code == 400
