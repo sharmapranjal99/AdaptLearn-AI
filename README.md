@@ -14,7 +14,7 @@ outcomes for each learner.
 | RAG | pypdf → cleaning → chunking → chunks stored in MongoDB → BM25+ and TF-IDF (one compact in-memory inverted index) → RRF fusion → query-coverage rerank + relevance gate. No ML models, no vector DB, no disk |
 | RL | Disjoint **LinUCB** contextual bandit (or contextual ε-greedy), with policy state persisted in MongoDB |
 
----
+ ---
 
 ## 1. Architecture
 
