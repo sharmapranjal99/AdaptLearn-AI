@@ -7,7 +7,7 @@ outcomes for each learner.
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, Vite 6, Tailwind CSS 4, React Router 7, Recharts, Axios, Lucide icons |
+| Frontend | React 18, Vite 6, Tailwind CSS 4, React Router 7, Recharts, Axios, Lucide icons 
 | Backend | Python 3.11+ (tested on 3.13), FastAPI, Pydantic v2, Uvicorn |
 | Agents | LangGraph state graphs, LangChain text splitters, a centralised Groq LLM service |
 | Database | MongoDB (PyMongo, the maintained official driver), with JSON-schema validators and indexes |
