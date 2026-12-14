@@ -2,6 +2,7 @@ import { Activity, BarChart3, BrainCircuit, CalendarDays, LineChart } from 'luci
 import { useState } from 'react'
 import { MasteryTimeline, PrePostBars, ScoreTimeline, SimpleBars } from '../../components/Charts'
 import { SubjectPicker } from '../../components/Domain'
+import WeeklyProgressReport from '../../components/WeeklyProgressReport'
 import { Alert, Card, CardBody, CardHeader, Loading, PageHeader, StatCard } from '../../components/ui'
 import { useApi } from '../../hooks/useApi'
 import { Students } from '../../services/api'
@@ -29,6 +30,7 @@ export default function StudentProgress() {
             <StatCard label="Avg learning gain" value={gains.length ? pct((100 * gains.reduce((a, b) => a + b, 0)) / gains.length) : '—'} hint="Normalised gain per activity" icon={Activity} tone="emerald" />
             <StatCard label="Avg reward" value={rewards.length ? num(rewards.reduce((a, r) => a + (r.reward || 0), 0) / rewards.length) : '—'} icon={LineChart} tone="amber" />
           </div>
+          <WeeklyProgressReport subjectId={subjectId} />
           <div className="grid gap-5 lg:grid-cols-2">
             <Card className="lg:col-span-2">
               <CardHeader title={`Mastery over time${series?.subject_name ? ` · ${series.subject_name}` : ''}`} subtitle="Profile snapshots after each graded event" icon={LineChart} />

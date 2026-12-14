@@ -87,6 +87,8 @@ export const Students = {
   updateProfile: (b) => put('/students/profile', b),
   dashboard: () => get('/students/dashboard'),
   progress: (subject_id) => get('/students/progress', subject_id ? { subject_id } : undefined),
+  progressReport: (b) => post('/students/progress-report', b),
+  progressReportPeriods: (subject_id) => get('/students/progress-report/periods', subject_id ? { subject_id } : undefined),
 }
 export const Assessments = {
   generate: (b) => post('/assessments/generate', b),

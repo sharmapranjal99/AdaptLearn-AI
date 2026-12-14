@@ -198,3 +198,21 @@ class ConvSummaryOut(BaseModel):
     weak_prerequisites: list[str] = Field(default_factory=list)
     recommended_next_steps: list[str] = Field(default_factory=list)
 
+
+
+# ---------------- Weekly Progress Report Agent (additive) ----------------
+class ReportRevisionItem(BaseModel):
+    topic: str = Field(min_length=2, max_length=120)
+    recommendation: str = Field(min_length=10, max_length=600)
+    source_refs: list[int] = Field(default_factory=list)
+
+
+class WeeklyReportOut(BaseModel):
+    """Narrative sections only. Every number shown to the student comes from backend-computed metrics, never from here."""
+    overview: str = Field(min_length=20, max_length=1500)
+    achievements: list[str] = Field(default_factory=list, max_length=8)
+    strengths: list[str] = Field(default_factory=list, max_length=8)
+    improvements: list[str] = Field(default_factory=list, max_length=8)
+    revision: list[ReportRevisionItem] = Field(default_factory=list, max_length=6)
+    next_week_plan: list[str] = Field(min_length=1, max_length=8)
+    limitations: list[str] = Field(default_factory=list, max_length=8)

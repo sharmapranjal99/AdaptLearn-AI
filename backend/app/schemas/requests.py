@@ -253,3 +253,13 @@ class BaselineSubmit(BaseModel):
 class AdminUserUpdate(BaseModel):
     role: Literal["student", "teacher", "admin"] | None = None
     is_active: bool | None = None
+
+
+# ---------- Weekly progress report (additive) ----------
+class ProgressReportRequest(BaseModel):
+    """The student is always taken from the session token; extra fields (e.g. a student_id) are rejected."""
+    model_config = {"extra": "forbid"}
+
+    subject_id: str | None = None  # None = all enrolled subjects
+    period: Literal["current_week", "previous_week", "last_7_days", "week"] = "current_week"
+    week_start: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # Monday (UTC); required when period="week"
