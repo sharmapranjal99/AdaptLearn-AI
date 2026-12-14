@@ -7,10 +7,13 @@ from pymongo.errors import DuplicateKeyError
 
 from app.api.deps import get_current_user, student_only, teacher_or_admin
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationFailed
+from app.core.rate_limit import rate_limit
 from app.database import collections as C
 from app.database.mongo import get_db
-from app.schemas.requests import SubjectCreate, SubjectUpdate
+from app.schemas.llm_outputs import SubjectDescriptionOut
+from app.schemas.requests import SubjectCreate, SubjectDescriptionGenerate, SubjectUpdate
 from app.services.access import get_subject, require_subject_manage
+from app.services.llm_service import get_llm
 from app.services.notifications import notify
 from app.utils.common import oid, serialize, slugify, utcnow
 
@@ -58,6 +61,39 @@ def list_subjects(scope: str = "all", user: dict = Depends(get_current_user), db
 def get_one(subject_id: str, user: dict = Depends(get_current_user), db: Database = Depends(get_db)):
     s = get_subject(db, subject_id, active_only=user["role"] != "admin")
     return _subject_out(db, s, user)
+
+
+@router.post("/generate-description")
+def generate_description(
+    body: SubjectDescriptionGenerate,
+    _user: dict = Depends(teacher_or_admin),
+    _rl=Depends(rate_limit("ai")),
+):
+    """Generate a concise course description from subject name, code, and teacher-selected focus checkboxes."""
+    topics_line = f"Planned topics: {', '.join(body.topics)}" if body.topics else "Planned topics: not specified yet"
+    semester_line = f"Target student semester: Semester {body.semester}" if body.semester else "Target student semester: general / unspecified"
+    out = get_llm().complete_json(
+        agent="subject_description",
+        system=(
+            "You help teachers write clear, student-friendly course descriptions for an adaptive learning platform. "
+            f"Write plain-text prose (no markdown, no bullet points, no headings) in at most {body.max_words} words, "
+            "tailored to the student's semester level and selected focus areas."
+        ),
+        user=(
+            f"Subject name: {body.name.strip()}\n"
+            f"Course code: {body.code.strip().upper()}\n"
+            f"{semester_line}\n"
+            f"Maximum words: {body.max_words}\n"
+            f"Selected focus areas: {', '.join(body.focus_areas)}\n"
+            f"{topics_line}"
+        ),
+        schema=SubjectDescriptionOut,
+        temperature=0.4,
+        max_tokens=500,
+    )
+    words = out.description.strip().split()
+    description = " ".join(words[: body.max_words]) if len(words) > body.max_words else out.description.strip()
+    return {"description": description}
 
 
 @router.post("", status_code=201)

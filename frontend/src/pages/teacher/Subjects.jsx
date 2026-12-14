@@ -1,6 +1,6 @@
-import { Archive, BookOpen, Pencil, Plus, Trash2, UserMinus, UserPlus, Users } from 'lucide-react'
+import { Archive, BookOpen, Pencil, Plus, Sparkles, Trash2, UserMinus, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
-import { Alert, Badge, Button, Card, EmptyState, Field, Input, Loading, Modal, PageHeader, Textarea } from '../../components/ui'
+import { Alert, Badge, Button, Card, EmptyState, Field, Input, Loading, Modal, PageHeader, Select, Textarea } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { Admin, Subjects, errorMessage } from '../../services/api'
@@ -56,12 +56,61 @@ function Roster({ subject, onChange }) {
 
 const blank = { name: '', code: '', description: '', topics: [{ name: '', description: '', has_practical: true }] }
 
+const SUBJECT_FOCUS_OPTIONS = [
+  'Theory & Core Concepts',
+  'Hands-on Coding & Labs',
+  'Problem Solving & Algorithms',
+  'Real-World Applications',
+  'Exam & Assessment Prep',
+  'Project-Based Learning',
+  'Beginner-Friendly Foundations',
+  'Advanced / Research Topics',
+]
+
 function SubjectForm({ initial, onSaved, isAdmin }) {
   const [f, setF] = useState(initial ? { ...initial, teacher_ids: initial.teacher_ids || [] } : blank)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [aiOpen, setAiOpen] = useState(false)
+  const [focusAreas, setFocusAreas] = useState(['Theory & Core Concepts', 'Real-World Applications'])
+  const [semester, setSemester] = useState('')
+  const [maxWords, setMaxWords] = useState(80)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiErr, setAiErr] = useState('')
   const teachers = useApi(() => (isAdmin ? Admin.users({ role: 'teacher' }) : Promise.resolve([])), [isAdmin])
   const setTopic = (i, patch) => setF({ ...f, topics: f.topics.map((t, j) => (j === i ? { ...t, ...patch } : t)) })
+  const toggleFocus = (item) => {
+    setFocusAreas((prev) => (prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]))
+  }
+  const generateDescription = async () => {
+    setAiErr('')
+    if (f.name.trim().length < 2 || f.code.trim().length < 2) {
+      setAiErr('Please enter both the subject Name and Code first.')
+      return
+    }
+    if (!focusAreas.length) {
+      setAiErr('Select at least one checkbox describing the subject.')
+      return
+    }
+    const wordCap = Math.min(300, Math.max(20, Number(maxWords) || 80))
+    setAiBusy(true)
+    try {
+      const res = await Subjects.generateDescription({
+        name: f.name.trim(),
+        code: f.code.trim(),
+        focus_areas: focusAreas,
+        topics: f.topics.map((t) => t.name.trim()).filter(Boolean),
+        semester: semester ? Number(semester) : null,
+        max_words: wordCap,
+      })
+      setF((prev) => ({ ...prev, description: res.description }))
+      setAiOpen(false)
+    } catch (e2) {
+      setAiErr(errorMessage(e2))
+    } finally {
+      setAiBusy(false)
+    }
+  }
   const save = async (e) => {
     e.preventDefault()
     setBusy(true)
@@ -85,7 +134,83 @@ function SubjectForm({ initial, onSaved, isAdmin }) {
         <Field label="Name" className="sm:col-span-2"><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Code"><Input required disabled={!!initial} pattern="[A-Za-z0-9\-_]+" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
       </div>
-      <Field label="Description"><Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-slate-700">Description</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="ai"
+            icon={Sparkles}
+            onClick={() => { setAiOpen((v) => !v); setAiErr('') }}
+          >
+            {aiOpen ? 'Close AI helper' : 'Generate with AI'}
+          </Button>
+        </div>
+        {aiOpen && (
+          <div className="rounded-lg border border-violet-200 bg-violet-50/50 p-3 space-y-3">
+            <p className="text-xs font-medium text-slate-700">
+              Select what this subject focuses on, then generate a description:
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {SUBJECT_FOCUS_OPTIONS.map((item) => (
+                <label key={item} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={focusAreas.includes(item)}
+                    onChange={() => toggleFocus(item)}
+                    className="rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+                  />
+                  {item}
+                </label>
+              ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="block text-xs font-medium text-slate-700 mb-1">Student semester</span>
+                <Select value={semester} onChange={(e) => setSemester(e.target.value)} className="py-1.5 text-xs">
+                  <option value="">Any / General</option>
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                    <option key={n} value={n}>Semester {n}</option>
+                  ))}
+                </Select>
+              </label>
+              <label className="block">
+                <span className="block text-xs font-medium text-slate-700 mb-1">Max words (20–300)</span>
+                <Input
+                  type="number"
+                  min={20}
+                  max={300}
+                  step={10}
+                  value={maxWords}
+                  onChange={(e) => setMaxWords(e.target.value)}
+                  className="py-1.5 text-xs"
+                />
+              </label>
+            </div>
+            <Alert>{aiErr}</Alert>
+            <div className="flex items-center justify-between gap-2">
+              {(!f.name.trim() || !f.code.trim()) ? (
+                <p className="text-xs text-amber-700">Enter the subject Name and Code above first.</p>
+              ) : (
+                <span className="text-xs text-slate-500">{focusAreas.length} selected</span>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="ai"
+                icon={Sparkles}
+                loading={aiBusy}
+                disabled={!f.name.trim() || !f.code.trim() || focusAreas.length === 0}
+                onClick={generateDescription}
+              >
+                Generate description
+              </Button>
+            </div>
+          </div>
+        )}
+        <Textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+      </div>
       <div>
         <p className="text-sm font-medium text-slate-700 mb-2">Topics (in recommended learning order)</p>
         <div className="space-y-2">

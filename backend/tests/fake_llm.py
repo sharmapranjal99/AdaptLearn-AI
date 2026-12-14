@@ -152,6 +152,19 @@ class FakeLLM:
         return {"summary": "Test conversation summary.", "strengths": [], "knowledge_gaps": [], "misconceptions": [],
                 "weak_prerequisites": [], "recommended_next_steps": []}
 
+    def _SubjectDescriptionOut(self, user):
+        name = re.search(r"Subject name: (.*)", user)
+        code = re.search(r"Course code: (.*)", user)
+        focus = re.search(r"Selected focus areas: (.*)", user)
+        sname = name.group(1).strip() if name else "the subject"
+        scode = code.group(1).strip() if code else "COURSE"
+        sfocus = focus.group(1).strip() if focus else "core concepts"
+        return {
+            "description": (
+                f"{sname} ({scode}) introduces students to {sfocus.lower()} through structured lessons and practice."
+            )
+        }
+
 
 class UnavailableLLM:
     """TEST DOUBLE simulating Groq being unreachable."""

@@ -54,6 +54,28 @@ class SubjectUpdate(BaseModel):
     teacher_ids: list[str] | None = None  # admin only
 
 
+class SubjectDescriptionGenerate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    code: str = Field(min_length=2, max_length=20, pattern=r"^[A-Za-z0-9\-_]+$")
+    focus_areas: list[str] = Field(min_length=1, max_length=10)
+    topics: list[str] = Field(default_factory=list, max_length=20)
+    semester: int | None = Field(default=None, ge=1, le=12)
+    max_words: int = Field(default=80, ge=20, le=300)
+
+    @field_validator("focus_areas")
+    @classmethod
+    def _clean_focus(cls, v: list[str]) -> list[str]:
+        cleaned = [item.strip()[:80] for item in v if item and item.strip()]
+        if not cleaned:
+            raise ValueError("Select at least one subject focus area")
+        return cleaned
+
+    @field_validator("topics")
+    @classmethod
+    def _clean_topics(cls, v: list[str]) -> list[str]:
+        return [item.strip()[:120] for item in v if item and item.strip()]
+
+
 # ---------- Student profile ----------
 class PriorAcademic(BaseModel):
     grade_percent: float | None = Field(default=None, ge=0, le=100)

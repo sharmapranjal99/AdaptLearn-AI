@@ -76,6 +76,7 @@ export const Subjects = {
   create: (b) => post('/subjects', b),
   update: (id, b) => put(`/subjects/${id}`, b),
   archive: (id) => del(`/subjects/${id}`),
+  generateDescription: (b) => post('/subjects/generate-description', b),
   enroll: (id) => post(`/subjects/${id}/enroll`),
   unenroll: (id) => post(`/subjects/${id}/unenroll`),
   roster: (id) => get(`/subjects/${id}/students`),

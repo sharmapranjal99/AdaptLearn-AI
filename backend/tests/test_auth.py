@@ -169,3 +169,35 @@ def test_cors_origins_tolerate_copy_paste_variants(raw, db, monkeypatch):
     assert pre.status_code == 200 and pre.headers["access-control-allow-origin"] == "https://adapt-learn-ai.vercel.app"
     bad = c.options("/api/auth/login", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
     assert bad.status_code == 400
+
+
+def test_generate_subject_description(client):
+    s, _ = register(client, "desc-s@test.edu")
+    t, _ = register(client, "desc-t@test.edu", "teacher")
+
+    # Students cannot use teacher AI description generation
+    assert client.post("/api/subjects/generate-description", headers=s, json={
+        "name": "Data Structures",
+        "code": "CS201",
+        "focus_areas": ["Theory & Core Concepts"],
+    }).status_code == 403
+
+    # At least one focus checkbox must be selected
+    assert client.post("/api/subjects/generate-description", headers=t, json={
+        "name": "Data Structures",
+        "code": "CS201",
+        "focus_areas": [],
+    }).status_code == 422
+
+    res = client.post("/api/subjects/generate-description", headers=t, json={
+        "name": "Data Structures",
+        "code": "CS201",
+        "focus_areas": ["Theory & Core Concepts", "Hands-on Coding & Labs"],
+        "topics": ["Arrays", "Trees"],
+        "semester": 3,
+        "max_words": 40,
+    })
+    assert res.status_code == 200
+    body = res.json()
+    assert "Data Structures" in body["description"] and "CS201" in body["description"]
+    assert len(body["description"].split()) <= 40

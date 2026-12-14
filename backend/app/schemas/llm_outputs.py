@@ -199,7 +199,6 @@ class ConvSummaryOut(BaseModel):
     recommended_next_steps: list[str] = Field(default_factory=list)
 
 
-
 # ---------------- Weekly Progress Report Agent (additive) ----------------
 class ReportRevisionItem(BaseModel):
     topic: str = Field(min_length=2, max_length=120)
@@ -216,3 +215,7 @@ class WeeklyReportOut(BaseModel):
     revision: list[ReportRevisionItem] = Field(default_factory=list, max_length=6)
     next_week_plan: list[str] = Field(min_length=1, max_length=8)
     limitations: list[str] = Field(default_factory=list, max_length=8)
+
+
+class SubjectDescriptionOut(BaseModel):
+    description: str = Field(min_length=20, max_length=2000)
